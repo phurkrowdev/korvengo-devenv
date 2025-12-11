@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+SESSION="korvengo-mission-control"
+ROOT_DIR="$HOME/korvengo-devenv"
+
+# Check if session exists
+tmux has-session -t $SESSION 2>/dev/null
+
+if [ $? != 0 ]; then
+  echo ">> Initializing Mission Control..."
+
+  # Window 1: Infra (Docker Logs)
+  tmux new-session -d -s $SESSION -n "infra"
+  tmux send-keys -t $SESSION:infra "cd $ROOT_DIR && docker-compose -f docker-compose.full.yml up" C-m
+
+  # Window 2: Ethereum
+  tmux new-window -t $SESSION -n "ethereum"
+  tmux send-keys -t $SESSION:ethereum "cd $ROOT_DIR && nix develop .#ethereum" C-m
+
+  # Window 3: Solana
+  tmux new-window -t $SESSION -n "solana"
+  tmux send-keys -t $SESSION:solana "cd $ROOT_DIR && nix develop .#solana" C-m
+
+  # Window 4: Agents (UnifAI SDK)
+  tmux new-window -t $SESSION -n "agents"
+  tmux send-keys -t $SESSION:agents "cd $ROOT_DIR && nix develop .#agents" C-m
+
+  # Window 5: Monitor
+  tmux new-window -t $SESSION -n "monitor"
+  tmux send-keys -t $SESSION:monitor "htop" C-m
+
+  # Select Infra window
+  tmux select-window -t $SESSION:infra
+fi
+
+# Attach
+tmux attach -t $SESSION

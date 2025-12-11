@@ -1,0 +1,43 @@
+{
+  description = "Korvengo Mission Control :: System Configuration";
+
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    home-manager.url = "github:nix-community/home-manager";
+    home-manager.inputs.nixpkgs.follows = "nixpkgs";
+  };
+
+  outputs = { self, nixpkgs, home-manager, ... }: {
+    nixosConfigurations.korvengo = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        ./hardware.nix
+        ./kde-nvidia.nix
+        ./gpu-cuda.nix
+        ./korvengo-devtools.nix
+        
+        # User Configuration
+        home-manager.nixosModules.home-manager
+        {
+          home-manager.useGlobalPkgs = true;
+          home-manager.useUserPackages = true;
+          home-manager.users.phurkrow = { pkgs, ... }: {
+            home.stateVersion = "24.11";
+            programs.git.enable = true;
+            # Add other user-specifics here
+          };
+        }
+        
+        # Basic Networking / Locale
+        ({ pkgs, ... }: {
+          networking.hostName = "korvengo";
+          time.timeZone = "UTC"; # Or user's timezone, defaulting to UTC for server-like stability
+          system.stateVersion = "24.11";
+          
+          # Allow unfree for Nvidia
+          nixpkgs.config.allowUnfree = true;
+        })
+      ];
+    };
+  };
+}
